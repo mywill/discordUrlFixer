@@ -1,15 +1,17 @@
 version: 2
-updates:
-  - package-ecosystem: "npm"
-    directory: "/"
+
+multi-ecosystem-groups:
+  node-sync:
     schedule:
       interval: "weekly"
-    groups:
-      minor-and-patch:
-        update-types:
-          - "minor"
-          - "patch"
     open-pull-requests-limit: 5
+
+updates:
+  # Keep all npm updates in the shared PR so @types/node stays with the Docker image.
+  - package-ecosystem: "npm"
+    directory: "/"
+    patterns: ["*"]
+    multi-ecosystem-group: "node-sync"
 
   - package-ecosystem: "github-actions"
     directory: "/"
@@ -22,5 +24,5 @@ updates:
 
   - package-ecosystem: "docker"
     directory: "/"
-    schedule:
-      interval: "weekly"
+    patterns: ["node"]
+    multi-ecosystem-group: "node-sync"

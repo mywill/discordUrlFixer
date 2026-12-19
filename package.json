@@ -6,11 +6,12 @@
   "scripts": {
     "dev": "ts-node src/index.ts",
     "build": "tsc",
+    "check:node-versions": "node scripts/check-node-versions.mjs",
     "start": "node dist/index.js",
     "test": "vitest run",
     "test:watch": "vitest",
-    "lint": "prettier --check src/ tests/",
-    "format": "prettier --write src/ tests/",
+    "lint": "prettier --check src/ tests/ scripts/",
+    "format": "prettier --write src/ tests/ scripts/",
     "db:generate": "drizzle-kit generate"
   },
   "packageManager": "pnpm@10.33.0",
@@ -23,7 +24,7 @@
   },
   "devDependencies": {
     "@types/better-sqlite3": "^9.6.0",
-    "@types/node": "^24.1.0",
+    "@types/node": "^26.6.12",
     "drizzle-kit": "^0.31.11",
     "prettier": "^3.10.2",
     "ts-node": "^10.9.2",
