@@ -16,6 +16,7 @@ function createFakeMessage(
     isThread: boolean;
     suppressEmbeds: ReturnType<typeof vi.fn>;
     reply: ReturnType<typeof vi.fn>;
+    send: ReturnType<typeof vi.fn>;
   }>,
 ) {
   const opts = {
@@ -28,6 +29,7 @@ function createFakeMessage(
     isThread: false,
     suppressEmbeds: vi.fn().mockResolvedValue(undefined),
     reply: vi.fn().mockResolvedValue({ id: `reply-${id}` }),
+    send: vi.fn().mockResolvedValue({ id: `bot-${id}` }),
     ...overrides,
   };
 
@@ -42,6 +44,8 @@ function createFakeMessage(
       name: opts.channelName,
       type: ChannelType.GuildText,
       isThread: () => opts.isThread,
+      isSendable: () => true,
+      send: opts.send,
     },
     suppressEmbeds: opts.suppressEmbeds,
     reply: opts.reply,
@@ -88,7 +92,7 @@ describe("messageCreate handler", () => {
     tracker.destroy();
   });
 
-  it("calls suppressor and replies on matching URL", async () => {
+  it("calls suppressor and posts in the channel on matching URL", async () => {
     const message = createFakeMessage("msg-1");
     const handler = createMessageHandler(
       createMockRegistry(),
@@ -100,11 +104,11 @@ describe("messageCreate handler", () => {
     await handler(message);
 
     expect(suppressor.suppress).toHaveBeenCalledWith(message);
-    expect(message.reply).toHaveBeenCalledWith({
+    expect(message.channel.send).toHaveBeenCalledWith({
       content: "[twitter.com](https://fxtwitter.com/user/status/123)",
-      allowedMentions: { repliedUser: false },
     });
-    expect(tracker.get("msg-1")).toBe("reply-msg-1");
+    expect(message.reply).not.toHaveBeenCalled();
+    expect(tracker.get("msg-1")).toBe("bot-msg-1");
   });
 
   it("ignores bot messages", async () => {
@@ -119,6 +123,7 @@ describe("messageCreate handler", () => {
     await handler(message);
 
     expect(suppressor.suppress).not.toHaveBeenCalled();
+    expect(message.channel.send).not.toHaveBeenCalled();
     expect(message.reply).not.toHaveBeenCalled();
   });
 
@@ -136,6 +141,7 @@ describe("messageCreate handler", () => {
     await handler(message);
 
     expect(suppressor.suppress).not.toHaveBeenCalled();
+    expect(message.channel.send).not.toHaveBeenCalled();
     expect(message.reply).not.toHaveBeenCalled();
   });
 
@@ -151,6 +157,8 @@ describe("messageCreate handler", () => {
     await handler(message);
 
     expect(suppressor.suppress).not.toHaveBeenCalled();
+    expect(message.channel.send).not.toHaveBeenCalled();
+    expect(message.reply).not.toHaveBeenCalled();
   });
 
   it("ignores DMs (no guildId)", async () => {
@@ -165,6 +173,8 @@ describe("messageCreate handler", () => {
     await handler(message);
 
     expect(suppressor.suppress).not.toHaveBeenCalled();
+    expect(message.channel.send).not.toHaveBeenCalled();
+    expect(message.reply).not.toHaveBeenCalled();
   });
 
   it("ignores messages with no fixer matches", async () => {
@@ -179,10 +189,11 @@ describe("messageCreate handler", () => {
     await handler(message);
 
     expect(suppressor.suppress).not.toHaveBeenCalled();
+    expect(message.channel.send).not.toHaveBeenCalled();
     expect(message.reply).not.toHaveBeenCalled();
   });
 
-  it("tracks reply even when suppressor rejects", async () => {
+  it("tracks the bot message even when suppressor rejects", async () => {
     suppressor.suppress.mockRejectedValue(new Error("suppress failed"));
     const message = createFakeMessage("msg-1");
     const handler = createMessageHandler(
@@ -194,7 +205,7 @@ describe("messageCreate handler", () => {
 
     await handler(message);
 
-    expect(tracker.get("msg-1")).toBe("reply-msg-1");
+    expect(tracker.get("msg-1")).toBe("bot-msg-1");
   });
 
   it("formats secondary URL with middle dot separator", async () => {
@@ -215,16 +226,16 @@ describe("messageCreate handler", () => {
     const handler = createMessageHandler(registry, createMockConfigRepo(), tracker, suppressor);
     await handler(message);
 
-    expect(message.reply).toHaveBeenCalledWith({
+    expect(message.channel.send).toHaveBeenCalledWith({
       content:
         "[reddit](https://vxreddit.com/r/funny/comments/abc/title/) - [old](<https://old.reddit.com/r/funny/comments/abc/title/>)",
-      allowedMentions: { repliedUser: false },
     });
+    expect(message.reply).not.toHaveBeenCalled();
   });
 
-  it("does not track reply when reply fails", async () => {
+  it("does not track the bot message when sending fails", async () => {
     const message = createFakeMessage("msg-1", {
-      reply: vi.fn().mockRejectedValue(new Error("Cannot send")),
+      send: vi.fn().mockRejectedValue(new Error("Cannot send")),
     });
     const consoleSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     const handler = createMessageHandler(
@@ -237,6 +248,8 @@ describe("messageCreate handler", () => {
     await handler(message);
 
     expect(tracker.get("msg-1")).toBeUndefined();
+    expect(message.reply).not.toHaveBeenCalled();
+    expect(suppressor.suppress).toHaveBeenCalledWith(message);
     consoleSpy.mockRestore();
   });
 });
