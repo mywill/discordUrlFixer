@@ -16,9 +16,9 @@ async function tryDeleteBotReply(
   try {
     const replyMessage = await message.channel.messages.fetch(replyId);
     await replyMessage.delete();
-    console.log("Deleted bot reply", replyId, "for original message", message.id);
+    console.log("Deleted bot message", replyId, "for original message", message.id);
   } catch (error) {
-    console.error("Failed to delete bot reply", replyId, ":", error);
+    console.error("Failed to delete bot message", replyId, ":", error);
   }
 }
 

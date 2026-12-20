@@ -21,6 +21,7 @@ export function createMessageHandler(
 
     const serverId = message.guildId;
     if (!serverId) return;
+    if (!message.channel.isSendable()) return;
 
     const serverConfig = configRepo.getServerConfig(serverId);
     const results = await registry.processUrls(urls, serverConfig);
@@ -28,7 +29,7 @@ export function createMessageHandler(
     if (results.length === 0) return;
 
     const useMarkdown = serverConfig.useMarkdownLinksAsShortener !== false;
-    const reply = results
+    const content = results
       .map((r) => {
         if (!useMarkdown) return r.url;
         let text = `[${r.source}](${r.url})`;
@@ -39,16 +40,13 @@ export function createMessageHandler(
       })
       .join("\n");
 
-    // Reply first, then suppress — avoids Discord bug where replying to a
-    // suppress-flagged message inherits SUPPRESS_EMBEDS on the reply
+    // Use a standalone channel message rather than a reply so the bot's message
+    // cannot inherit SUPPRESS_EMBEDS from the original message.
     try {
-      const botReply = await message.reply({
-        content: reply,
-        allowedMentions: { repliedUser: false },
-      });
-      replyTracker.track(message.id, botReply.id);
+      const botMessage = await message.channel.send({ content });
+      replyTracker.track(message.id, botMessage.id);
     } catch (error) {
-      console.error("Failed to reply:", error);
+      console.error("Failed to send message:", error);
     }
 
     try {

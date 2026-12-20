@@ -55,7 +55,7 @@ describe("messageDelete handler", () => {
     vi.useRealTimers();
   });
 
-  it("deletes bot reply when original is deleted and tracked", async () => {
+  it("deletes the tracked bot message when the original is deleted", async () => {
     tracker.track("orig-1", "reply-1");
     const message = createFakeMessage("orig-1");
     const handler = createMessageDeleteHandler(tracker, suppressor);

@@ -13,10 +13,11 @@ A Discord bot that automatically replaces social media links with embed-friendly
 ## Features
 
 - Automatically detects and fixes links in messages
+- Posts fixed links as standalone channel messages instead of replying to the original message
 - Suppresses the original broken embeds when the bot has `Manage Messages` permission
-- Deletes bot replies when the original message is deleted (within 24 hours)
+- Deletes bot messages when the original message is deleted (within 24 hours)
 - Per-server language configuration for Twitter/X translation (defaults to `en`)
-- Optional markdown masked links for shorter replies (`[source](url)`)
+- Optional markdown masked links for shorter messages (`[source](url)`)
 - Add `fxignore` anywhere in a message to skip processing
 
 ## Setup
@@ -114,7 +115,7 @@ The config shape per server (JSON format for reference):
 |---|---|---|
 | `twitter.language` | `"en"` | Suffix appended to Twitter/X URLs for translation. Set to `""` to disable. |
 | `reddit.includeOldRedditLink` | `true` | Append an `old.reddit.com` link alongside the embed-fixed URL. Set to `false` to disable. |
-| `useMarkdownLinksAsShortener` | `true` | Format replies as `[source](url)` for shorter messages. Set to `false` for raw URLs. |
+| `useMarkdownLinksAsShortener` | `true` | Format bot posts as `[source](url)` for shorter messages. Set to `false` for raw URLs. |
 
 ### Embed Service Overrides
 
